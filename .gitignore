@@ -1,0 +1,31 @@
+# bin
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+tmp/
+bin/
+
+# dependencies
+vendor/
+
+# custom
+concurency/
+
+
+# env
+.env
+.env.local
+
+# IDE temp files
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# log's tests
+*.log
+coverage.txt
