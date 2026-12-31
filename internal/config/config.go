@@ -27,9 +27,9 @@ type Config struct {
 	RabbitMQURL string
 }
 
-func Load() (Config, error) {
+func Load() (*Config, error) {
 	if err := godotenv.Load(); err != nil && !errors.Is(err, os.ErrNotExist) {
-		return Config{}, fmt.Errorf("error loading .env file %w", err)
+		return &Config{}, fmt.Errorf("error loading .env file %w", err)
 	}
 
 	var errs []error
@@ -48,7 +48,7 @@ func Load() (Config, error) {
 		Path:   required("POSTGRES_DB"),
 		RawQuery: url.Values{
 			"sslmode": {
-				required("POSTGRES_SSLMODEs"),
+				required("POSTGRES_SSLMODE"),
 			},
 		}.Encode(),
 	}
@@ -60,13 +60,13 @@ func Load() (Config, error) {
 		Path:   "/",
 	}
 
-	cfg := Config{
+	cfg := &Config{
 		HTTPAddr:      required("HTTP_ADDR"),
 		DatabaseURL:   db.String(),
 		RedisAddr:     required("REDIS_ADDR"),
 		RedisPassword: required("REDIS_PASSWORD"),
 		RabbitMQURL:   rabbit.String(),
-		TBAddresses:   strings.Split(required("TB+ADDRESSES"), ","),
+		TBAddresses:   strings.Split(required("TB_ADDRESS"), ","),
 	}
 
 	for _, addr := range cfg.TBAddresses {
@@ -84,7 +84,7 @@ func Load() (Config, error) {
 	}
 
 	if err := errors.Join(errs...); err != nil {
-		return Config{}, err
+		return nil, err
 	}
 	return cfg, nil
 }
