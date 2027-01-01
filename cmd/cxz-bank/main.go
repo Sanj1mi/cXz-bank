@@ -30,5 +30,10 @@ func run() error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	return app.New(cfg).Run(ctx)
+	app, err := app.New(ctx, cfg)
+	if err != nil {
+		return fmt.Errorf("init app %w", err)
+	}
+
+	return app.Run(ctx)
 }
