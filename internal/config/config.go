@@ -25,6 +25,8 @@ type Config struct {
 	TBAddresses []string
 	TBClusterID uint64
 	RabbitMQURL string
+	SMTPAddr    string
+	PublicURL   string
 }
 
 func Load() (*Config, error) {
@@ -67,6 +69,8 @@ func Load() (*Config, error) {
 		RedisPassword: required("REDIS_PASSWORD"),
 		RabbitMQURL:   rabbit.String(),
 		TBAddresses:   strings.Split(required("TB_ADDRESS"), ","),
+		SMTPAddr:      required("SMTP_ADDR"),
+		PublicURL:     strings.TrimRight(required("PUBLIC_URL"), "/"),
 	}
 
 	for _, addr := range cfg.TBAddresses {

@@ -55,7 +55,7 @@ func New(ctx context.Context, cfg *config.Config) (*App, error) {
 		return c.SendStatus(fiber.StatusOK)
 	})
 
-	auth.NewModule(db).RegisterRoutes(fb.Group("/api/v1/auth"))
+	auth.NewModule(db, cfg.PublicURL).RegisterRoutes(fb.Group("/api/v1/auth"))
 
 	return &App{
 		fiber: fb,

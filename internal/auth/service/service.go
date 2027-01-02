@@ -19,14 +19,19 @@ var (
 
 type userRepository interface {
 	CreatePending(ctx context.Context, u model.User) error
+	SaveEmailToken(ctx context.Context, userID string, hash []byte) (string, error)
 }
 
 type Service struct {
-	users userRepository
+	users     userRepository
+	publicURL string
 }
 
-func New(users userRepository) *Service {
-	return &Service{users: users}
+func New(users userRepository, publicURL string) *Service {
+	return &Service{
+		users:     users,
+		publicURL: publicURL,
+	}
 }
 
 func (s *Service) SignUp(ctx context.Context, email, pass string) error {

@@ -14,9 +14,9 @@ type Module struct {
 	handler *handlers.Handler
 }
 
-func NewModule(db *pgxpool.Pool) *Module {
+func NewModule(db *pgxpool.Pool, publicURL string) *Module {
 	repo := repository.New(db)
-	svc := service.New(repo)
+	svc := service.New(repo, publicURL)
 	return &Module{handler: handlers.New(svc)}
 }
 
