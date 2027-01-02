@@ -54,7 +54,7 @@ func Load() (*Config, error) {
 	}
 
 	rabbit := url.URL{
-		Scheme: "ampq",
+		Scheme: "amqp",
 		User:   url.UserPassword(required("RABBITMQ_USER"), required("RABBITMQ_PASSWORD")),
 		Host:   net.JoinHostPort(required("RABBITMQ_HOST"), required("RABBITMQ_PORT")),
 		Path:   "/",
