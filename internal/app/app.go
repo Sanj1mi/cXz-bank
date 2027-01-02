@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"time"
 
+	"github.com/Sanj1mi/cXz-bank/internal/auth"
 	"github.com/Sanj1mi/cXz-bank/internal/config"
 	"github.com/Sanj1mi/cXz-bank/pkg/database"
 	"github.com/gofiber/fiber/v3"
@@ -54,6 +55,8 @@ func New(ctx context.Context, cfg *config.Config) (*App, error) {
 		return c.SendStatus(fiber.StatusOK)
 	})
 
+	auth.NewModule(db).RegisterRoutes(fb.Group("/api/v1/auth"))
+
 	return &App{
 		fiber: fb,
 		cfg:   cfg,
@@ -63,6 +66,7 @@ func New(ctx context.Context, cfg *config.Config) (*App, error) {
 
 // Run - just exec until ctx cancel
 func (a *App) Run(ctx context.Context) error {
+	defer a.db.Close()
 	errCh := make(chan error, 1)
 	go func() { errCh <- a.fiber.Listen(a.cfg.HTTPAddr) }()
 
