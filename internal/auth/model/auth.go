@@ -23,7 +23,10 @@ const (
 	KYCRejected   KYCStatus = "rejected"
 )
 
-var ErrEmailTaken = errors.New("email already taken")
+var (
+	ErrEmailTaken   = errors.New("email already taken")
+	ErrUserNotFound = errors.New("user not found")
+)
 
 type User struct {
 	ID           uuid.UUID

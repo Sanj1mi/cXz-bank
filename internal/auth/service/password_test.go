@@ -33,7 +33,6 @@ func TestHashAndVerifyPassword(t *testing.T) {
 
 func TestHashPasswordUsesSalt(t *testing.T) {
 	hash, err := hashPassword("correct-horse-battery")
-	t.Log(hash)
 	if err != nil {
 		t.Fatalf("hashPassword: %v", err)
 	}
