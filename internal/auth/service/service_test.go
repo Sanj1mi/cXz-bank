@@ -81,3 +81,8 @@ func (f *fakeRepo) SaveEmailToken(_ context.Context, _ string, hash []byte) (str
 	f.tokenHash = hash
 	return "user@example.com", f.err
 }
+
+func (f *fakeRepo) ActivateByToken(_ context.Context, hash []byte) error {
+	f.tokenHash = hash
+	return f.err
+}

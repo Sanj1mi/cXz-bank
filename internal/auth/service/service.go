@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"crypto/sha256"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -20,6 +21,7 @@ var (
 type userRepository interface {
 	CreatePending(ctx context.Context, u model.User) error
 	SaveEmailToken(ctx context.Context, userID string, hash []byte) (string, error)
+	ActivateByToken(ctx context.Context, hash []byte) error
 }
 
 type Service struct {
@@ -59,4 +61,9 @@ func (s *Service) SignUp(ctx context.Context, email, pass string) error {
 	}
 
 	return nil
+}
+
+func (s *Service) VerifyEmail(ctx context.Context, token string) error {
+	hash := sha256.Sum256([]byte(token))
+	return s.users.ActivateByToken(ctx, hash[:])
 }

@@ -27,6 +27,7 @@ var (
 	ErrEmailTaken   = errors.New("email already taken")
 	ErrUserNotFound = errors.New("user not found")
 	ErrNotPending   = errors.New("user is not pending verifictaion")
+	ErrInvalidToken = errors.New("email token is invalid")
 )
 
 type User struct {

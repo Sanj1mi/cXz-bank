@@ -9,6 +9,7 @@ import (
 	"os/signal"
 	"syscall"
 
+	"github.com/Sanj1mi/cXz-bank/internal/auth"
 	"github.com/Sanj1mi/cXz-bank/internal/auth/model"
 	"github.com/Sanj1mi/cXz-bank/internal/config"
 	"github.com/Sanj1mi/cXz-bank/internal/logger"
@@ -17,6 +18,7 @@ import (
 	"github.com/Sanj1mi/cXz-bank/internal/platform/postgres"
 	"github.com/Sanj1mi/cXz-bank/internal/platform/rabbitmq"
 	amqp "github.com/rabbitmq/amqp091-go"
+	"golang.org/x/sync/errgroup"
 )
 
 func main() {
@@ -62,14 +64,25 @@ func run() error {
 		return err
 	}
 
-	relayErr := make(chan error, 1)
-	go func() { relayErr <- outbox.NewRelay(db, pub).Run(ctx) }()
+	authModule := auth.NewModule(db, cfg.PublicURL)
+	sender := notification.NewSender(cfg.SMTPAddr)
+
+	g, gctx := errgroup.WithContext(ctx)
+	g.Go(func() error {
+		return outbox.NewRelay(db, pub).Run(gctx)
+	})
+	g.Go(func() error {
+		return notification.Consume(gctx, conn, authModule, sender)
+	})
+	g.Go(func() error {
+		select {
+		case amqpErr := <-closed:
+			return fmt.Errorf("rabbitmq connection closed: %v", amqpErr)
+		case <-gctx.Done():
+			return nil
+		}
+	})
 
 	slog.Info("worker started")
-	select {
-	case err := <-relayErr:
-		return err
-	case amqpErr := <-closed:
-		return fmt.Errorf("rabbitmq connection closed: %v", amqpErr)
-	}
+	return g.Wait()
 }

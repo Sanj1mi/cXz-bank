@@ -38,6 +38,14 @@ const insertEmailToken = `
 	)
 	SELECT email FROM u`
 
+const useEmailToken = `
+	WITH t AS (
+		UPDATE email_tokens SET used_at = now()
+		WHERE token_hash = $1 AND used_at IS NULL AND expires_at > now()
+		RETURNING user_id)
+	UPDATE users SET status = 'active', updated_at = now()
+	FROM t WHERE users.id = t.user_id AND users.status = 'pending_email'`
+
 type Postgres struct {
 	db *pgxpool.Pool
 }
@@ -103,4 +111,15 @@ func (r *Postgres) SaveEmailToken(ctx context.Context, userID string, hash []byt
 		return "", fmt.Errorf("insert email token: %w", err)
 	}
 	return email, nil
+}
+
+func (r *Postgres) ActivateByToken(ctx context.Context, hash []byte) error {
+	tag, err := r.db.Exec(ctx, useEmailToken, hash)
+	if err != nil {
+		return fmt.Errorf("activate user: %w", err)
+	}
+	if tag.RowsAffected() == 0 {
+		return model.ErrInvalidToken
+	}
+	return nil
 }

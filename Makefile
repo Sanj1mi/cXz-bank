@@ -10,7 +10,7 @@ export GOOSE_MIGRATION_DIR = migrations
 export GOOSE_DBSTRING = postgres://$(POSTGRES_USER):$(POSTGRES_PASSWORD)@127.0.0.1:$(POSTGRES_PORT)/$(POSTGRES_DB)?sslmode=disable
 
 .PHONY: dev build test lint up down logs ps psql nuke \
-	migr-create migr-up migr-down migr-status
+	migr-create migr-up migr-down migr-status resend
 
 dev: up
 	go tool air -c .air.toml
@@ -57,3 +57,10 @@ nuke:
 	@read -p "Nuke all (x-x)? [y/N] " a; [ "$$a" = "y" ]
 	$(COMPOSE) down -v --remove-orphans
 	rm -rf tmp bin
+
+resend:
+	@email="$(email)"; [ -n "$$email" ] || read -p "Email: " email; \
+	echo "UPDATE outbox o SET published_at = NULL FROM users u \
+	WHERE u.email = :'email' AND u.status = 'pending_email' \
+	AND o.topic = 'user.registered' AND o.payload->>'user_id' = u.id::text;" \
+	| $(COMPOSE) exec -T postgres psql -U $(POSTGRES_USER) -d $(POSTGRES_DB) -v email="$$email"
