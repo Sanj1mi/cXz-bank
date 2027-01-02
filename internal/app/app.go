@@ -9,7 +9,7 @@ import (
 
 	"github.com/Sanj1mi/cXz-bank/internal/auth"
 	"github.com/Sanj1mi/cXz-bank/internal/config"
-	"github.com/Sanj1mi/cXz-bank/pkg/database"
+	"github.com/Sanj1mi/cXz-bank/internal/platform/postgres"
 	"github.com/gofiber/fiber/v3"
 	"github.com/gofiber/fiber/v3/middleware/recover"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -25,7 +25,7 @@ type App struct {
 // New - build app with all DI and connections
 func New(ctx context.Context, cfg *config.Config) (*App, error) {
 	// db
-	db, err := database.NewPool(ctx, cfg.DatabaseURL)
+	db, err := postgres.NewPool(ctx, cfg.DatabaseURL)
 	if err != nil {
 		return nil, fmt.Errorf("connect postgres %w", err)
 	}
