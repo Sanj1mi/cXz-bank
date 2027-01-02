@@ -2,6 +2,7 @@
 package model
 
 import (
+	"errors"
 	"time"
 	"uuid"
 )
@@ -21,6 +22,8 @@ const (
 	KYCApproved   KYCStatus = "approved"
 	KYCRejected   KYCStatus = "rejected"
 )
+
+var ErrEmailTaken = errors.New("email already taken")
 
 type User struct {
 	ID           uuid.UUID
