@@ -9,9 +9,10 @@ import (
 )
 
 type fakeRepo struct {
-	err    error
-	called bool
-	saved  model.User
+	err       error
+	called    bool
+	saved     model.User
+	tokenHash []byte
 }
 
 func (f *fakeRepo) CreatePending(_ context.Context, u model.User) error {
@@ -47,7 +48,7 @@ func TestSignUp(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			repo := &fakeRepo{err: tt.repoErr}
 
-			err := New(repo).SignUp(context.Background(), tt.email, tt.password)
+			err := New(repo, "http://localhost").SignUp(context.Background(), tt.email, tt.password)
 
 			if !errors.Is(err, tt.wantErr) {
 				t.Errorf("error = %v, want %v", err, tt.wantErr)
@@ -63,7 +64,7 @@ func TestSignUpStoresHashNotPassword(t *testing.T) {
 	const pass = "correct-horse-battery"
 	repo := &fakeRepo{}
 
-	if err := New(repo).SignUp(context.Background(), "  user@example.com ", pass); err != nil {
+	if err := New(repo, "http://localhost").SignUp(context.Background(), "  user@example.com ", pass); err != nil {
 		t.Fatalf("SignUp: %v", err)
 	}
 
@@ -74,4 +75,14 @@ func TestSignUpStoresHashNotPassword(t *testing.T) {
 	if err != nil || !ok {
 		t.Errorf("stored value is not a hash of the password: ok=%v, err=%v", ok, err)
 	}
+}
+
+func (f *fakeRepo) SaveEmailToken(_ context.Context, _ string, hash []byte) (string, error) {
+	f.tokenHash = hash
+	return "user@example.com", f.err
+}
+
+func (f *fakeRepo) ActivateByToken(_ context.Context, hash []byte) error {
+	f.tokenHash = hash
+	return f.err
 }

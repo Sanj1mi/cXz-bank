@@ -28,6 +28,24 @@ const selectUserByEmail = `
 	WHERE email = $1`
 const topicUserRegistered = "user.registered"
 
+const insertEmailToken = `
+	WITH u AS (
+		SELECT id, email FROM users
+		WHERE id = $2 AND status = 'pending_email'
+	), t AS (
+		INSERT INTO email_tokens (token_hash, user_id, expires_at)
+		SELECT $1, id, now() + interval '30 minutes' FROM u
+	)
+	SELECT email FROM u`
+
+const useEmailToken = `
+	WITH t AS (
+		UPDATE email_tokens SET used_at = now()
+		WHERE token_hash = $1 AND used_at IS NULL AND expires_at > now()
+		RETURNING user_id)
+	UPDATE users SET status = 'active', updated_at = now()
+	FROM t WHERE users.id = t.user_id AND users.status = 'pending_email'`
+
 type Postgres struct {
 	db *pgxpool.Pool
 }
@@ -81,4 +99,27 @@ func (r *Postgres) GetByEmail(ctx context.Context, email string) (model.User, er
 		return model.User{}, fmt.Errorf("select user by email: %w", err)
 	}
 	return u, nil
+}
+
+func (r *Postgres) SaveEmailToken(ctx context.Context, userID string, hash []byte) (string, error) {
+	var email string
+	err := r.db.QueryRow(ctx, insertEmailToken, hash, userID).Scan(&email)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", model.ErrNotPending
+	}
+	if err != nil {
+		return "", fmt.Errorf("insert email token: %w", err)
+	}
+	return email, nil
+}
+
+func (r *Postgres) ActivateByToken(ctx context.Context, hash []byte) error {
+	tag, err := r.db.Exec(ctx, useEmailToken, hash)
+	if err != nil {
+		return fmt.Errorf("activate user: %w", err)
+	}
+	if tag.RowsAffected() == 0 {
+		return model.ErrInvalidToken
+	}
+	return nil
 }
